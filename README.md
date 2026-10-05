@@ -43,6 +43,9 @@ uv run examples/quickstart_client.py        # or: uv run examples/quickstart_cli
 
 The user's question stays one turn despite a pause after "life"; the other person's answer comes out as `speaker=1`.
 
+The trained heads (Apache-2.0, about 100 MB in all) are also on Hugging Face:
+[notmax123/audioforge-heads](https://huggingface.co/notmax123/audioforge-heads). The NVIDIA models are not mirrored there.
+
 **In Python, without a server** (`uv run examples/python_api.py` runs the full script, [`examples/python_api.py`](examples/python_api.py)):
 
 ```python
