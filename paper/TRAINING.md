@@ -40,7 +40,7 @@ and selection. The shipped builds are heads v0.4 on both cores: `assets/served_h
 
 ## 3. The heads
 
-Block numbers are given as 115M [0.6B].
+Block numbers and sizes are given as 115M [0.6B]. All sizes in one table: [README.md, Head sizes](README.md#head-sizes).
 
 ### 3.1 Speech detector (`speech`): "is anyone speaking?"
 - **Architecture:** stateless `FrameHead`, Linear(D, 64) → SiLU → Linear(64, 1) on a learned softmax mix of blocks
@@ -69,7 +69,7 @@ Block numbers are given as 115M [0.6B].
 
 ### 3.3 Speaker head: the voice print
 - **Architecture:** attentive statistics pooling on block 4 [5], then a projection to a 192-d embedding
-  (`SpeakerHead`, about 0.5M parameters).
+  (`SpeakerHead`, 0.50M [0.96M] parameters).
 - **Objective:** distillation into TitaNet-L's embedding space with a cosine loss plus a relational (pairwise
   similarity) loss, and AAM-softmax on AMI speaker ids. Recipe: [`recipes/spk_relational_titanet.yaml`](../recipes/spk_relational_titanet.yaml).
 - **Data:** single-speaker segments from AMI train, ICSI train and LibriSpeech train-clean-100. The 0.6B head trained
@@ -82,7 +82,7 @@ Block numbers are given as 115M [0.6B].
 - **Architecture:** block 4 [5] features projected to 128, FiLM-conditioned on the 192-d print, a frame-level cosine
   pre-net, a causal GRU, and two sigmoid outputs [P(user), P(someone else)], so overlap is represented.
   - A learned null vector turns it into a plain VAD when no one is enrolled, as in Personal VAD 2.0.
-  - About 0.26M parameters. Code: [`audioforge/heads/tsvad.py`](../audioforge/heads/tsvad.py).
+  - 0.26M [0.36M] parameters. Code: [`audioforge/heads/tsvad.py`](../audioforge/heads/tsvad.py).
 - **Data:** cached features of 16 s crops (12 s hop) from 12 AMI and 12 ICSI train meetings.
   - Each (meeting, speaker) has an enrolment pool of 32 single-speaker clips of 1–5 s, embedded by the speaker head.
   - The 0.6B version adds 30 simulated LibriSpeech conversations in 30 % of batches.
@@ -144,9 +144,10 @@ Block numbers are given as 115M [0.6B].
 
 ### 3.6 Per-frame turn head: the `balanced` and `steady` presets
 - 115M: a GRU turn head (0.32M parameters) on a second, speaker-conditioned pass of the encoder, fed the user's TS-VAD
-  activity as speaker kernels.
+  activity through speaker kernels (2.10M parameters). The encoder's own weights stay frozen; the kernels are the
+  only added layers inside that pass.
 - 0.6B: the same head type without the second pass, which would need backprop through all 24 × 1024 blocks.
-  - It reads the top block, the TS-VAD columns and the words.
+  - It reads the top block, the TS-VAD columns and the words (0.37M parameters).
   - It was trained heads-only on cached inputs with the served objective.
 - Serving rule `vad_head`: VAD silence AND the head's probability, a VAD-silence fallback, and the user's TS-VAD
   silence while someone else has the floor.
